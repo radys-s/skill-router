@@ -113,6 +113,78 @@ class RouterTestCase(unittest.TestCase):
         return [pick.skill for pick in picks]
 
 
+class FrontmatterTest(RouterTestCase):
+    def test_folded_and_quoted_values_parse(self):
+        path = self.root / "folded.md"
+        path.write_text(
+            "---\nname: folded\ndescription: >\n  first line\n  second line\nother: \"quoted value\"\n---\n",
+            encoding="utf-8",
+        )
+        fields = skill_router.frontmatter(path)
+        self.assertEqual(fields["description"], "first line second line")
+        self.assertEqual(fields["other"], "quoted value")
+        quoted = self.root / "quoted.md"
+        quoted.write_text("---\nname: q\ndescription: 'single quoted'\n---\n", encoding="utf-8")
+        self.assertEqual(skill_router.frontmatter(quoted)["description"], "single quoted")
+
+
+class TestRoutingEdges(RouterTestCase):
+    def matches(self, prompt, rules, **options):
+        for name in ("alpha", "beta"):
+            self.write_skill(name, "Example skill.")
+        routes = self.write_routes({"skillDirs": ["./skills"], "routes": rules, **options})
+        result = self.run_cli("match", prompt, routes=routes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.split()
+
+    def test_accents_in_patterns_and_prompts(self):
+        rules = [{"skill": "alpha", "match": ["resume"]},
+                 {"skill": "beta", "match": ["résumé"]}]
+        for prompt in ("resume", "RÉSUMÉ"):
+            self.assertEqual(self.matches(prompt, rules), ["alpha", "beta"])
+
+    def test_unless_suppresses_only_its_route(self):
+        rules = [{"skill": "alpha", "match": ["review"], "unless": ["docs"]},
+                 {"skill": "beta", "match": ["review"]}]
+        self.assertEqual(self.matches("review docs", rules), ["beta"])
+
+    def test_deduplicate_before_applying_custom_cap(self):
+        rules = [{"skill": name, "match": ["review"]} for name in ("beta", "beta", "alpha")]
+        self.assertEqual(self.matches("review", rules, maxSkills=2), ["beta", "alpha"])
+        self.assertEqual(self.matches("review", rules, maxSkills=1), ["beta"])
+
+    def test_missing_skills_require_builtin_registration(self):
+        rules = [{"skill": "external", "match": ["review"]}]
+        self.assertEqual(self.matches("review", rules), [])
+        self.assertEqual(self.matches("review", rules, builtinSkills=["external"]), ["external"])
+
+    def test_nested_project_routes_follow_user_routes(self):
+        user = self.write_routes({"routes": [{"skill": "alpha", "match": ["review"]}]},
+                                 folder=self.xdg_config / "skill-router")
+        local = self.write_routes({"routes": [{"skill": "beta", "match": ["review"]}]},
+                                  name=".skill-routes.json", folder=self.project)
+        with mock.patch.dict(os.environ, self.env(), clear=True):
+            config = skill_router.load_config(self.conf, None)
+        self.assertEqual(config.sources, [user, local])
+        self.assertEqual([rule.skill for rule in config.routes], ["alpha", "beta"])
+
+    def test_bad_regex_fails_check(self):
+        self.write_skill("alpha", "Example skill.")
+        routes = self.write_routes({"skillDirs": ["./skills"],
+                                    "routes": [{"skill": "alpha", "match": ["("]}]})
+        result = self.run_cli("check", routes=routes)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL", result.stdout)
+
+    def test_plain_text_hook(self):
+        self.write_skill("alpha", 'Use when the user says "ship it now"')
+        result = self.run_cli("hook", "--format", "text", routes=self.fallback_routes(),
+                              stdin="ship it now")
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("Skill check:"))
+        self.assertIn("alpha", result.stdout)
+
+
 class TestRouteMatching(RouterTestCase):
     """Item 1: a regex route fires as a strong pick, a non-match returns nothing."""
 
