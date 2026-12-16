@@ -1,0 +1,22 @@
+{
+  "name": "skill-router",
+  "version": "0.1.0",
+  "description": "Points the agent at the right Agent Skill on every prompt: regex routes you can test, plus a zero-config fallback from each skill's own description.",
+  "author": {
+    "name": "radys-s"
+  },
+  "homepage": "https://github.com/radys-s/skill-router",
+  "repository": "https://github.com/radys-s/skill-router",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "routing",
+    "hooks",
+    "agent-skills",
+    "codex"
+  ],
+  "network": {
+    "hosts": []
+  },
+  "icon": "assets/icon.svg"
+}

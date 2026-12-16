@@ -1,0 +1,35 @@
+{
+  "skillDirs": ["./skills"],
+  "routes": [
+    {
+      "skill": "brainstorm",
+      "match": ["\\bbrainstorm", "\\b(give|need|want) (me )?(some )?ideas\\b", "\\bwhat would you do\\b", "\\bcome up with\\b.*\\b(name|idea|concept)s?\\b"],
+      "unless": ["\\bexplain\\b"]
+    },
+    {
+      "skill": "ui-design",
+      "match": ["\\b(redesign|restyle)\\b", "\\bmake (it|this|the \\w+( \\w+)?) (look )?(nicer|prettier|more polished|cleaner)\\b", "\\b(landing page|dark mode|color scheme|spacing|typography)\\b"],
+      "unless": ["\\bapi design\\b", "\\bdatabase design\\b"]
+    },
+    {
+      "skill": "explain-code",
+      "match": ["^\\s*explain\\b", "\\bwalk me through\\b", "\\bhow does (this|the|it) .{0,40}\\bwork\\b"],
+      "unless": ["\\bexplain why (this|it) (fails|breaks|crashes)\\b"]
+    },
+    {
+      "skill": "pr-review",
+      "match": ["\\breview (this|my|the) (pr|pull request|diff|change)s?\\b", "\\bcode review\\b", "\\bcheck my diff\\b"]
+    }
+  ],
+  "tests": [
+    { "prompt": "Give me some ideas for a project name", "expect": ["brainstorm"] },
+    { "prompt": "What would you do here?", "expect": ["brainstorm"] },
+    { "prompt": "Make the landing page prettier", "expect": ["ui-design"] },
+    { "prompt": "Let's discuss the API design for v2", "expect": [] },
+    { "prompt": "Explain how the websocket layer works", "expect": ["explain-code"] },
+    { "prompt": "explain why this fails on CI", "expect": [] },
+    { "prompt": "Review this PR before I merge", "expect": ["pr-review"] },
+    { "prompt": "Brainstorm a redesign of the settings screen", "expect": ["brainstorm", "ui-design"] },
+    { "prompt": "Fix the typo in the README", "expect": [] }
+  ]
+}

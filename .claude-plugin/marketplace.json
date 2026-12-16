@@ -1,0 +1,14 @@
+{
+  "name": "skill-router",
+  "owner": {
+    "name": "radys-s"
+  },
+  "description": "Skill routing for Claude Code: load the right Agent Skill on every prompt.",
+  "plugins": [
+    {
+      "name": "skill-router",
+      "source": "./",
+      "description": "Route every prompt to the Agent Skills it needs, before the agent starts."
+    }
+  ]
+}
